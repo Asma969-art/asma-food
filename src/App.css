@@ -1,0 +1,265 @@
+import { useEffect, useState } from "react";
+
+import DashboardLayout from "./components/DashboardLayout";
+import StatsCards from "./components/StatsCards";
+import StudentForm from "./components/StudentForm";
+import StudentList from "./components/StudentList";
+
+import "./styles/dashboard.css";
+
+function App() {
+  const [students, setStudents] = useState([]);
+  const [editingStudent, setEditingStudent] = useState(null);
+
+  // NAVIGATION
+  const [page, setPage] = useState("students");
+
+  // LOAD DATA
+  useEffect(() => {
+    const saved = localStorage.getItem("students");
+    if (saved) {
+      setStudents(JSON.parse(saved));
+    }
+  }, []);
+
+  // SAVE DATA
+  useEffect(() => {
+    localStorage.setItem(
+      "students",
+      JSON.stringify(students)
+    );
+  }, [students]);
+
+  // CRUD
+  const addStudent = (student) => {
+    setStudents([...students, student]);
+  };
+
+  const deleteStudent = (id) => {
+    setStudents(
+      students.filter((s) => s.id !== id)
+    );
+  };
+
+  const editStudent = (student) => {
+    setEditingStudent(student);
+  };
+
+  const updateStudent = (updated) => {
+    setStudents(
+      students.map((s) =>
+        s.id === updated.id ? updated : s
+      )
+    );
+    setEditingStudent(null);
+  };
+
+  const cancelEdit = () => {
+    setEditingStudent(null);
+  };
+
+  return (
+    <DashboardLayout setPage={setPage}>
+
+      {/* ======================= */}
+      {/* PAGE ÉTUDIANTS */}
+      {/* ======================= */}
+      {page === "students" && (
+        <>
+          <StatsCards students={students} />
+
+          <StudentForm
+            addStudent={addStudent}
+            editingStudent={editingStudent}
+            updateStudent={updateStudent}
+            cancelEdit={cancelEdit}
+          />
+
+          <StudentList
+            students={students}
+            deleteStudent={deleteStudent}
+            editStudent={editStudent}
+          />
+        </>
+      )}
+
+      {/* ======================= */}
+      {/* PAGE ANALYTICS */}
+      {/* ======================= */}
+      {page === "analytics" && (
+        <div className="analytics-page">
+
+          <h2 className="page-title">
+            📊 Analytiques des étudiants
+          </h2>
+
+          {(() => {
+            const total = students.length;
+
+            const moyenne =
+              total > 0
+                ? (
+                    students.reduce(
+                      (sum, s) =>
+                        sum + Number(s.grade),
+                      0
+                    ) / total
+                  ).toFixed(1)
+                : 0;
+
+            const admis = students.filter(
+              (s) => Number(s.grade) >= 10
+            ).length;
+
+            const rattrapage = total - admis;
+
+            const taux =
+              total > 0
+                ? ((admis / total) * 100).toFixed(
+                    0
+                  )
+                : 0;
+
+            const best =
+              students.length > 0
+                ? [...students].sort(
+                    (a, b) =>
+                      Number(b.grade) -
+                      Number(a.grade)
+                  )[0]
+                : null;
+
+            return (
+              <div className="analytics-grid">
+
+                <div className="analytics-card">
+                  <h3>👨‍🎓 Total étudiants</h3>
+                  <span>{total}</span>
+                </div>
+
+                <div className="analytics-card">
+                  <h3>📊 Moyenne générale</h3>
+                  <span>{moyenne}/20</span>
+                </div>
+
+                <div className="analytics-card">
+                  <h3>✅ Admis</h3>
+                  <span>{admis}</span>
+                </div>
+
+                <div className="analytics-card">
+                  <h3>⚠️ Rattrapage</h3>
+                  <span>{rattrapage}</span>
+                </div>
+
+                <div className="analytics-card highlight">
+                  <h3>📈 Taux de réussite</h3>
+                  <span>{taux}%</span>
+                </div>
+
+                <div className="analytics-card highlight">
+                  <h3>🏆 Meilleur étudiant</h3>
+
+                  {best ? (
+                    <div>
+                      <p>{best.name}</p>
+                      <span>
+                        {best.grade}/20
+                      </span>
+                    </div>
+                  ) : (
+                    <p>Aucun étudiant</p>
+                  )}
+                </div>
+
+              </div>
+            );
+          })()}
+
+        </div>
+      )}
+
+      {/* ======================= */}
+      {/* PAGE PARAMÈTRES PREMIUM */}
+      {/* ======================= */}
+      {page === "settings" && (
+        <div className="settings-page">
+
+          <div className="settings-header">
+            <h2>⚙️ Paramètres</h2>
+            <p>
+              Configuration du dashboard NeoCampus
+            </p>
+          </div>
+
+          <div className="settings-grid">
+
+            <div className="settings-card">
+              <div className="settings-icon">👨‍💻</div>
+              <h3>Profil Admin</h3>
+              <p>Gestion du compte administrateur</p>
+              <button className="settings-btn">
+                Modifier
+              </button>
+            </div>
+
+            <div className="settings-card">
+              <div className="settings-icon">💾</div>
+              <h3>Stockage</h3>
+              <p>Données sauvegardées localement</p>
+              <div className="storage-info">
+                <span>Étudiants :</span>
+                <strong>{students.length}</strong>
+              </div>
+            </div>
+
+            <div className="settings-card">
+              <div className="settings-icon">🌙</div>
+              <h3>Thème</h3>
+              <p>Mode futuriste activé</p>
+              <label className="switch">
+                <input type="checkbox" checked readOnly />
+                <span className="slider"></span>
+              </label>
+            </div>
+
+            <div className="settings-card">
+              <div className="settings-icon">📥</div>
+              <h3>Export</h3>
+              <p>Télécharger les données</p>
+              <div className="export-buttons">
+                <button className="export-btn">PDF</button>
+                <button className="export-btn">Excel</button>
+              </div>
+            </div>
+
+            <div className="settings-card danger-card">
+              <div className="settings-icon">🗑️</div>
+              <h3>Reset</h3>
+              <p>Supprimer tous les étudiants</p>
+              <button
+                className="danger-btn"
+                onClick={() => {
+                  if (
+                    window.confirm(
+                      "Supprimer tous les étudiants ?"
+                    )
+                  ) {
+                    setStudents([]);
+                  }
+                }}
+              >
+                Tout supprimer
+              </button>
+            </div>
+
+          </div>
+
+        </div>
+      )}
+
+    </DashboardLayout>
+  );
+}
+
+export default App;
